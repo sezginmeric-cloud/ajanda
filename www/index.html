@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Defter · Ajanda · Alarm</title>
+<style>
+:root{--bg:#f6f5f1;--sf:#fff;--tx:#1c1b18;--mu:#6d6a62;--ac:#2f6f5e;--ac2:#e6f0ed;--bd:#e2dfd6;--rd:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161714;--sf:#21221e;--tx:#ecebe5;--mu:#a09d93;--ac:#6fc0a8;--ac2:#1f2e29;--bd:#34352f;--rd:#f2b8b5}}
+:root[data-theme="dark"]{--bg:#161714;--sf:#21221e;--tx:#ecebe5;--mu:#a09d93;--ac:#6fc0a8;--ac2:#1f2e29;--bd:#34352f;--rd:#f2b8b5}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{max-width:720px;margin:0 auto;padding:16px 16px 90px}
+h1{font-size:20px;margin:4px 0 14px;display:flex;justify-content:space-between;align-items:center}
+.clock{font-variant-numeric:tabular-nums;color:var(--mu);font-size:14px;font-weight:400}
+nav{display:flex;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0 10px;z-index:5}
+nav button{flex:1;padding:10px 4px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
+nav button.on{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1;min-width:0}
+input,textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px 10px}
+textarea{min-height:46vh;resize:vertical}
+.btn{border:0;background:var(--ac);color:var(--bg);padding:9px 14px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.btn.g{background:var(--ac2);color:var(--ac)}
+.btn.d{background:transparent;color:var(--rd);padding:6px 8px}
+.mu{color:var(--mu);font-size:13px}
+.big{font-size:28px;font-variant-numeric:tabular-nums;font-weight:600}
+.done .tt{text-decoration:line-through;color:var(--mu)}
+.days{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.days label{border:1px solid var(--bd);border-radius:8px;padding:4px 8px;font-size:13px;cursor:pointer}
+.days input{display:none}.days label.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;font-size:28px;border:0;background:var(--ac);color:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+#ring{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#ring .box{background:var(--sf);border-radius:16px;padding:24px;text-align:center;width:100%;max-width:340px}
+.sw{position:relative;width:46px;height:26px;flex:none}.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
+.sw i{position:absolute;inset:0;background:var(--bd);border-radius:13px}.sw i:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--sf);transition:.15s}
+.sw input:checked+i{background:var(--ac)}.sw input:checked+i:after{left:23px}
+#st{font-size:12px;color:var(--mu);margin-top:6px;text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1><span>Defter · Ajanda · Alarm</span><span class="clock" id="clock"></span></h1>
+  <nav id="nav"></nav>
+  <div id="view"></div>
+  <div id="st"></div>
+</div>
+<button class="fab" id="fab" aria-label="Ekle">+</button>
+<div id="ring"><div class="box"><div style="font-size:42px">⏰</div><div class="big" id="rt"></div><div id="rl" style="margin:6px 0 16px"></div><div class="row"><button class="btn g grow" id="snz">5 dk ertele</button><button class="btn grow" id="stp">Kapat</button></div></div></div>
+
+<script>
+const DAYS=["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+let S={notes:[],ev:[],al:[],del:{}};
+let tab="notes",editing=null,dbDoc=null,saveT=null,uid=null;
+const $=id=>document.getElementById(id);
+const uidGen=()=>Math.random().toString(36).slice(2,10);
+const pad=n=>String(n).padStart(2,"0");
+const todayKey=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in(attrs||{})){const v=attrs[k];if(k==="class")e.className=v;else if(k==="style")e.style.cssText=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e[k]=v}
+  kids.flat().forEach(c=>{if(c!=null)e.append(c.nodeType?c:document.createTextNode(c))});return e}
+
+/* ---- storage ---- */
+function norm(d){return{notes:Array.isArray(d&&d.notes)?d.notes:[],ev:Array.isArray(d&&d.ev)?d.ev:[],al:Array.isArray(d&&d.al)?d.al:[],del:(d&&d.del&&typeof d.del==="object")?d.del:{}}}
+const COLS=["notes","ev","al"];let sig={};
+function rebuildSig(){sig={};COLS.forEach(c=>S[c].forEach(i=>sig[i.id]=JSON.stringify({...i,u:0})))}
+function stamp(){
+  const seen=new Set();
+  COLS.forEach(c=>S[c].forEach(i=>{seen.add(i.id);const s=JSON.stringify({...i,u:0});if(sig[i.id]!==s){i.u=Date.now();sig[i.id]=s}}));
+  for(const id in sig)if(!seen.has(id)){S.del[id]=Date.now();delete sig[id]}
+}
+function merge(a,b){
+  const dl={...a.del};for(const id in b.del)dl[id]=Math.max(dl[id]||0,b.del[id]);
+  const out={notes:[],ev:[],al:[],del:Object.fromEntries(Object.entries(dl).sort())};
+  COLS.forEach(c=>{const m=new Map();[...a[c],...b[c]].forEach(i=>{const o=m.get(i.id);if(!o||(i.u||0)>(o.u||0))m.set(i.id,i)});
+    out[c]=[...m.values()].filter(i=>(dl[i.id]||0)<=(i.u||0)).sort((x,y)=>x.id<y.id?-1:1)});
+  return out;
+}
+
+/* ---- sync (Supabase REST, offline-first) ---- */
+let CF={};try{CF=JSON.parse(localStorage.getItem("cfg")||"{}")}catch(e){}
+const saveCF=()=>{try{localStorage.setItem("cfg",JSON.stringify(CF))}catch(e){}};
+async function api(path,opt,auth){
+  const h={apikey:CF.key,"Content-Type":"application/json",...((opt&&opt.headers)||{})};
+  if(auth)h.Authorization="Bearer "+CF.at;
+  const r=await fetch(CF.url.replace(/\/+$/,"")+path,{...opt,headers:h});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw Object.assign(new Error((j&&(j.msg||j.message||j.error_description))||("HTTP "+r.status)),{status:r.status});
+  return j;
+}
+function setSess(j){CF.at=j.access_token;CF.rt=j.refresh_token;CF.exp=Date.now()+(j.expires_in||3600)*1000-60000;saveCF()}
+async function login(mode,email,pw){
+  const j=await api(mode==="up"?"/auth/v1/signup":"/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email,password:pw})});
+  if(!j||!j.access_token)throw new Error("Hesap oluşturuldu. E-postanı onaylayıp giriş yap.");
+  setSess(j);CF.email=email;saveCF();
+}
+async function ensureTok(){
+  if(!CF.rt)throw new Error("Giriş yok");
+  if(Date.now()>(CF.exp||0))setSess(await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:CF.rt})}));
+}
+let syncing=false,again=false;
+async function sync(){
+  if(!CF.url||!CF.key||!CF.rt||!navigator.onLine)return;
+  if(syncing){again=true;return}syncing=true;
+  try{
+    await ensureTok();
+    const rows=await api("/rest/v1/state?select=data",{},true);
+    const remote=norm(rows&&rows[0]&&rows[0].data);
+    const m=merge(S,remote),changed=JSON.stringify(m)!==JSON.stringify(S);
+    S=m;rebuildSig();
+    if(JSON.stringify(m)!==JSON.stringify(remote))
+      await api("/rest/v1/state?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({data:S,updated_at:new Date().toISOString()})},true);
+    if(changed){try{localStorage.setItem("ajanda",JSON.stringify(S))}catch(e){}if(!editing)render();sched()}
+    $("st").textContent="Eşitlendi "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){$("st").textContent="Eşitleme: "+e.message;if(e.status===400||e.status===401){CF.rt=null;CF.at=null;saveCF()}}
+  syncing=false;if(again){again=false;setTimeout(sync,500)}
+}
+function save(){
+  stamp();
+  try{localStorage.setItem("ajanda",JSON.stringify(S))}catch(e){}
+  sched();clearTimeout(saveT);saveT=setTimeout(sync,1500);
+}
+
+/* ---- native alarms (Android, uygulama kapalıyken de çalar) ---- */
+const LN=()=>window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
+let schT=null;
+function sched(){clearTimeout(schT);schT=setTimeout(doSched,800)}
+async function doSched(){
+  const ln=LN();if(!ln)return;
+  try{
+    let p=await ln.checkPermissions();if(p.display!=="granted")p=await ln.requestPermissions();
+    if(p.display!=="granted")return;
+    try{await ln.createChannel({id:"alarm",name:"Alarmlar",importance:5,vibration:true,visibility:1})}catch(e){}
+    const pend=await ln.getPending();
+    if(pend.notifications.length)await ln.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+    const list=[];let id=1;const now=new Date();
+    S.al.filter(a=>a.on).forEach(a=>{
+      const[h,m]=a.h.split(":").map(Number);
+      if(a.days.length)a.days.forEach(d=>list.push({id:id++,title:"⏰ "+(a.l||"Alarm"),body:a.h,channelId:"alarm",schedule:{on:{weekday:((d+1)%7)+1,hour:h,minute:m},allowWhileIdle:true}}));
+      else{const t=new Date();t.setHours(h,m,0,0);if(t<=now)t.setDate(t.getDate()+1);list.push({id:id++,title:"⏰ "+(a.l||"Alarm"),body:a.h,channelId:"alarm",schedule:{at:t,allowWhileIdle:true}})}
+    });
+    S.ev.filter(e=>e.r&&!e.done&&e.h).forEach(e=>{
+      const t=new Date(e.d+"T"+e.h+":00");
+      if(t>now)list.push({id:id++,title:"📅 "+e.t,body:e.h,channelId:"alarm",schedule:{at:t,allowWhileIdle:true}});
+    });
+    if(list.length)await ln.schedule({notifications:list});
+  }catch(e){$("st").textContent="Alarm kurulamadı: "+e.message}
+}
+
+function setView(v){
+  const gap=()=>el("div",{style:"height:8px"});
+  const u=el("input",{placeholder:"https://xxxx.supabase.co",value:CF.url||""}),k=el("input",{placeholder:"anon (public) anahtar",value:CF.key||""}),
+    e=el("input",{type:"email",placeholder:"E-posta",value:CF.email||""}),p=el("input",{type:"password",placeholder:"Şifre"});
+  const msg=el("div",{class:"mu",style:"margin:8px 0"},CF.rt?"Giriş yapıldı: "+(CF.email||""):"Giriş yapılmadı");
+  const go=async mode=>{CF.url=u.value.trim();CF.key=k.value.trim();saveCF();msg.textContent="…";
+    try{await login(mode,e.value.trim(),p.value);msg.textContent="Giriş yapıldı";sync()}catch(x){msg.textContent=x.message}};
+  v.append(el("div",{class:"card"},
+    el("div",{class:"mu",style:"margin-bottom:8px"},"Otomatik eşitleme: internet olduğunda veriler Supabase hesabınla eşitlenir. Kurulum README’de."),
+    u,gap(),k,gap(),e,gap(),p,msg,
+    el("div",{class:"row"},el("button",{class:"btn grow",onclick:()=>go("in")},"Giriş yap"),el("button",{class:"btn g grow",onclick:()=>go("up")},"Hesap aç")),gap(),
+    el("div",{class:"row"},el("button",{class:"btn g grow",onclick:()=>{$("st").textContent="Eşitleniyor…";sync()}},"Şimdi eşitle"),
+      el("button",{class:"btn d",onclick:()=>{CF.rt=CF.at=null;saveCF();render()}},"Çıkış"))),
+    el("div",{class:"card"},el("div",{class:"mu",style:"margin-bottom:8px"},"Android’de alarmın tam saatinde çalması için tam zamanlı alarm iznini ver."),
+      el("button",{class:"btn g",onclick:async()=>{const ln=LN();if(!ln){alert("Yalnızca Android uygulamasında");return}try{await ln.changeExactNotificationSetting()}catch(x){alert(x.message)}}},"Alarm izinlerini aç")));
+}
+
+function init(){
+  try{const l=localStorage.getItem("ajanda");if(l)S=norm(JSON.parse(l))}catch(e){}
+  if(!S.del||typeof S.del!=="object")S.del={}
+  rebuildSig();render();sched();sync();
+  setInterval(sync,30000);addEventListener("online",sync);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+}
+
+/* ---- views ---- */
+function renderNav(){
+  const n=$("nav");n.replaceChildren(...[["notes","Defter"],["ev","Ajanda"],["al","Alarm"],["set","Ayarlar"]].map(([k,t])=>
+    el("button",{class:tab===k?"on":"",onclick:()=>{tab=k;editing=null;render()}},t)));
+}
+function render(){
+  renderNav();const v=$("view");v.replaceChildren();
+  $("fab").style.display=(editing||tab==="set")?"none":"block";
+  if(tab==="set")setView(v);
+  else if(tab==="notes")editing?noteEditor(v):notesList(v);
+  else if(tab==="ev")editing?evEditor(v):evList(v);
+  else editing?alEditor(v):alList(v);
+}
+function empty(v,t){v.append(el("div",{class:"card mu"},t))}
+
+function notesList(v){
+  if(!S.notes.length)return empty(v,"Henüz not yok. + ile ilk notunu ekle.");
+  [...S.notes].sort((a,b)=>b.u-a.u).forEach(n=>{
+    v.append(el("div",{class:"card",onclick:()=>{editing=n.id;render()},style:"cursor:pointer"},
+      el("div",{style:"font-weight:600"},n.t||"Başlıksız"),
+      el("div",{class:"mu"},(n.b||"").slice(0,110)),
+      el("div",{class:"mu"},new Date(n.u).toLocaleString("tr-TR",{dateStyle:"medium",timeStyle:"short"}))));
+  });
+}
+function noteEditor(v){
+  let n=S.notes.find(x=>x.id===editing);
+  if(!n){n={id:editing,t:"",b:"",u:Date.now(),_new:true}}
+  const t=el("input",{placeholder:"Başlık",value:n.t}),b=el("textarea",{placeholder:"Notun…",value:n.b});
+  const commit=()=>{
+    if(!t.value.trim()&&!b.value.trim()){S.notes=S.notes.filter(x=>x.id!==n.id)}
+    else{delete n._new;n.t=t.value;n.b=b.value;n.u=Date.now();if(!S.notes.find(x=>x.id===n.id))S.notes.push(n)}
+    save();editing=null;render();
+  };
+  v.append(el("div",{class:"card"},t,el("div",{style:"height:8px"}),b,
+    el("div",{class:"row",style:"margin-top:10px"},
+      el("button",{class:"btn grow",onclick:commit},"Kaydet"),
+      el("button",{class:"btn d",onclick:()=>{if(confirm("Not silinsin mi?")){S.notes=S.notes.filter(x=>x.id!==n.id);save();editing=null;render()}}},"Sil"))));
+  t.focus();
+}
+
+function evList(v){
+  if(!S.ev.length)return empty(v,"Ajandan boş. + ile etkinlik ekle.");
+  const items=[...S.ev].sort((a,b)=>(a.d+(a.h||"")).localeCompare(b.d+(b.h||"")));
+  let last="";
+  items.forEach(e=>{
+    if(e.d!==last){last=e.d;const dt=new Date(e.d+"T00:00");
+      v.append(el("div",{class:"mu",style:"margin:12px 0 6px;font-weight:600"},(e.d===todayKey()?"Bugün · ":"")+dt.toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"})))}
+    const cb=el("input",{type:"checkbox",checked:!!e.done,style:"width:22px;height:22px;flex:none",onchange:()=>{e.done=cb.checked;save();render()}});
+    v.append(el("div",{class:"card row"+(e.done?" done":"")},cb,
+      el("div",{class:"grow",style:"cursor:pointer",onclick:()=>{editing=e.id;render()}},
+        el("div",{class:"tt"},e.t),el("div",{class:"mu"},(e.h||"Tüm gün")+(e.r?" · hatırlatma açık":"")))));
+  });
+}
+function evEditor(v){
+  let e=S.ev.find(x=>x.id===editing)||{id:editing,t:"",d:todayKey(),h:"",r:true,done:false,_new:true};
+  const t=el("input",{placeholder:"Etkinlik",value:e.t}),d=el("input",{type:"date",value:e.d}),h=el("input",{type:"time",value:e.h||""});
+  const r=el("input",{type:"checkbox",checked:!!e.r,style:"width:20px;height:20px"});
+  v.append(el("div",{class:"card"},t,el("div",{style:"height:8px"}),
+    el("div",{class:"row"},d,h),
+    el("label",{class:"row mu",style:"margin:10px 0"},r,"Saatinde alarm çal"),
+    el("div",{class:"row"},
+      el("button",{class:"btn grow",onclick:()=>{
+        if(!t.value.trim()||!d.value){alert("Başlık ve tarih gerekli");return}
+        delete e._new;Object.assign(e,{t:t.value.trim(),d:d.value,h:h.value,r:r.checked});
+        if(!S.ev.find(x=>x.id===e.id))S.ev.push(e);save();editing=null;render()}},"Kaydet"),
+      el("button",{class:"btn g",onclick:()=>{editing=null;render()}},"Vazgeç"),
+      el("button",{class:"btn d",onclick:()=>{S.ev=S.ev.filter(x=>x.id!==e.id);save();editing=null;render()}},"Sil"))));
+  t.focus();
+}
+
+function alList(v){
+  v.append(el("div",{class:"row",style:"margin-bottom:10px"},
+    el("button",{class:"btn g",onclick:()=>{beep(0.05);if("Notification"in window)Notification.requestPermission().then(()=>$("st").textContent="Bildirim izni: "+Notification.permission)}},"Ses ve bildirimi etkinleştir")),
+    el("div",{class:"mu",style:"margin-bottom:10px"},"Alarmlar sayfa açıkken (telefonda sekme açık, ekran kilitli değilken) çalar."));
+  if(!S.al.length)return empty(v,"Alarm yok. + ile ekle.");
+  [...S.al].sort((a,b)=>a.h.localeCompare(b.h)).forEach(a=>{
+    const sw=el("input",{type:"checkbox",checked:!!a.on,onchange:()=>{a.on=sw.checked;save()}});
+    v.append(el("div",{class:"card row"},
+      el("div",{class:"grow",style:"cursor:pointer",onclick:()=>{editing=a.id;render()}},
+        el("div",{class:"big"},a.h),el("div",{class:"mu"},(a.l||"Alarm")+" · "+(a.days.length?a.days.map(i=>DAYS[i]).join(" "):"Bir kez"))),
+      el("span",{class:"sw"},sw,el("i"))));
+  });
+}
+function alEditor(v){
+  let a=S.al.find(x=>x.id===editing)||{id:editing,h:"07:00",l:"",on:true,days:[],_new:true};
+  const h=el("input",{type:"time",value:a.h,style:"font-size:28px"}),l=el("input",{placeholder:"Etiket (isteğe bağlı)",value:a.l});
+  const sel=new Set(a.days),dw=el("div",{class:"days"});
+  DAYS.forEach((n,i)=>{const lb=el("label",{class:sel.has(i)?"on":"",onclick:ev=>{ev.preventDefault();sel.has(i)?sel.delete(i):sel.add(i);lb.className=sel.has(i)?"on":""}},n);dw.append(lb)});
+  v.append(el("div",{class:"card"},h,el("div",{style:"height:8px"}),l,dw,el("div",{class:"mu"},"Gün seçmezsen alarm bir kez çalar."),
+    el("div",{class:"row",style:"margin-top:10px"},
+      el("button",{class:"btn grow",onclick:()=>{
+        if(!h.value){alert("Saat seç");return}
+        delete a._new;Object.assign(a,{h:h.value,l:l.value.trim(),days:[...sel].sort(),on:true});
+        if(!S.al.find(x=>x.id===a.id))S.al.push(a);save();editing=null;render()}},"Kaydet"),
+      el("button",{class:"btn g",onclick:()=>{editing=null;render()}},"Vazgeç"),
+      el("button",{class:"btn d",onclick:()=>{S.al=S.al.filter(x=>x.id!==a.id);save();editing=null;render()}},"Sil"))));
+}
+$("fab").onclick=()=>{editing=uidGen();render()};
+
+/* ---- ringing ---- */
+let ac=null,ringT=null,fired=new Set(),snoozes=[],cur=null;
+function beep(vol){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=vol||.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch(e){}
+}
+function ring(label){
+  cur=label;$("rt").textContent=pad(new Date().getHours())+":"+pad(new Date().getMinutes());$("rl").textContent=label;$("ring").style.display="flex";
+  clearInterval(ringT);ringT=setInterval(()=>{beep();if(navigator.vibrate)navigator.vibrate(300)},800);beep();
+  try{if("Notification"in window&&Notification.permission==="granted")new Notification("⏰ "+label)}catch(e){}
+}
+function stopRing(){clearInterval(ringT);$("ring").style.display="none"}
+$("stp").onclick=stopRing;
+$("snz").onclick=()=>{snoozes.push({at:Date.now()+300000,l:cur});stopRing()};
+document.addEventListener("pointerdown",()=>{if(ac&&ac.state==="suspended")ac.resume()},{once:false});
+
+function tick(){
+  if(fired.size>2000)for(const k of fired){fired.delete(k);if(fired.size<800)break}
+  const n=new Date(),hm=pad(n.getHours())+":"+pad(n.getMinutes()),dk=todayKey(),wd=(n.getDay()+6)%7;
+  $("clock").textContent=n.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  if($("ring").style.display==="flex")return;
+  for(const a of S.al){
+    const k="a"+a.id+dk+hm;
+    if(a.on&&a.h===hm&&(!a.days.length||a.days.includes(wd))&&!fired.has(k)){
+      fired.add(k);if(!a.days.length){a.on=false;save();if(!editing&&tab==="al")render()}
+      return ring(a.l||"Alarm");
+    }
+  }
+  for(const e of S.ev){
+    const k="e"+e.id+e.d+e.h;
+    if(e.r&&!e.done&&e.h&&e.d===dk&&e.h===hm&&!fired.has(k)){fired.add(k);return ring(e.t)}
+  }
+  const i=snoozes.findIndex(s=>s.at<=Date.now());
+  if(i>-1){const s=snoozes.splice(i,1)[0];ring(s.l)}
+}
+setInterval(tick,1000);tick();
+document.addEventListener("visibilitychange",tick);
+init();
+</script>
+</body>
+</html>
