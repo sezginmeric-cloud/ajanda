@@ -5,39 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Defter · Ajanda · Alarm</title>
 <style>
-:root{--bg:#f6f5f1;--sf:#fff;--tx:#1c1b18;--mu:#6d6a62;--ac:#2f6f5e;--ac2:#e6f0ed;--bd:#e2dfd6;--rd:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161714;--sf:#21221e;--tx:#ecebe5;--mu:#a09d93;--ac:#6fc0a8;--ac2:#1f2e29;--bd:#34352f;--rd:#f2b8b5}}
-:root[data-theme="dark"]{--bg:#161714;--sf:#21221e;--tx:#ecebe5;--mu:#a09d93;--ac:#6fc0a8;--ac2:#1f2e29;--bd:#34352f;--rd:#f2b8b5}
+:root{--bg:#edf1f7;--sf:#ffffff;--tx:#16181d;--mu:#6b7280;--ac:#0d9488;--ac2:#d7f0ec;--bd:#e2e8f0;--rd:#dc2626;--grad:linear-gradient(135deg,#0d9488,#0ea5a4 55%,#22c55e);--shadow:0 1px 2px rgba(16,24,40,.06),0 10px 26px -14px rgba(16,24,40,.25);--r:18px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1316;--sf:#182025;--tx:#eef3f1;--mu:#98a4ac;--ac:#2dd4bf;--ac2:#103b37;--bd:#26333a;--rd:#f87171;--grad:linear-gradient(135deg,#14b8a6,#0ea5a4 55%,#22c55e);--shadow:0 1px 2px rgba(0,0,0,.5),0 14px 34px -14px rgba(0,0,0,.6)}}
+:root[data-theme="dark"]{--bg:#0e1316;--sf:#182025;--tx:#eef3f1;--mu:#98a4ac;--ac:#2dd4bf;--ac2:#103b37;--bd:#26333a;--rd:#f87171;--grad:linear-gradient(135deg,#14b8a6,#0ea5a4 55%,#22c55e);--shadow:0 1px 2px rgba(0,0,0,.5),0 14px 34px -14px rgba(0,0,0,.6)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.app{max-width:720px;margin:0 auto;padding:16px 16px 90px}
-h1{font-size:20px;margin:4px 0 14px;display:flex;justify-content:space-between;align-items:center}
-.clock{font-variant-numeric:tabular-nums;color:var(--mu);font-size:14px;font-weight:400}
-nav{display:flex;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0 10px;z-index:5}
-nav button{flex:1;padding:10px 4px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
-nav button.on{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600}
-.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+body{margin:0;text-align:left;background:var(--bg);background-image:radial-gradient(1200px 300px at 50% -80px,rgba(13,148,136,.10),transparent);background-attachment:fixed;color:var(--tx);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.app{max-width:720px;margin:0 auto;padding:20px 16px 110px}
+h1{font-size:22px;margin:2px 0 16px;display:flex;justify-content:space-between;align-items:center;letter-spacing:-.02em;font-weight:800}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){h1 span:first-child{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}}
+.clock{font-variant-numeric:tabular-nums;color:var(--mu);font-size:13px;font-weight:700;background:var(--sf);border:1px solid var(--bd);padding:5px 12px;border-radius:999px;box-shadow:var(--shadow)}
+nav{display:flex;gap:6px;position:sticky;top:0;background:var(--bg);padding:10px 0 12px;z-index:5}
+@supports (backdrop-filter:blur(1px)){nav{background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}}
+nav button{flex:1;padding:10px 4px;border:1px solid transparent;background:transparent;color:var(--mu);border-radius:14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:all .18s}
+nav button.on{background:var(--grad);color:#fff;box-shadow:0 6px 16px -6px rgba(13,148,136,.6)}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
 .row{display:flex;gap:8px;align-items:center}
 .grow{flex:1;min-width:0}
-input,textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px 10px}
+input,textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1.5px solid var(--bd);border-radius:12px;padding:10px 12px;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px rgba(13,148,136,.18)}
 textarea{min-height:46vh;resize:vertical}
-.btn{border:0;background:var(--ac);color:var(--bg);padding:9px 14px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
-.btn.g{background:var(--ac2);color:var(--ac)}
-.btn.d{background:transparent;color:var(--rd);padding:6px 8px}
+.btn{border:0;background:var(--grad);color:#fff;padding:10px 16px;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 18px -8px rgba(13,148,136,.7);transition:transform .12s,filter .12s}
+.btn:active{transform:scale(.97)}
+.btn.g{background:var(--ac2);color:var(--ac);box-shadow:none}
+.btn.d{background:transparent;color:var(--rd);padding:6px 8px;box-shadow:none}
+.btn.sm{padding:7px 12px;font-size:13px;font-weight:600;border-radius:10px}
 .mu{color:var(--mu);font-size:13px}
-.big{font-size:28px;font-variant-numeric:tabular-nums;font-weight:600}
+.big{font-size:30px;font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.02em}
 .done .tt{text-decoration:line-through;color:var(--mu)}
-.days{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
-.days label{border:1px solid var(--bd);border-radius:8px;padding:4px 8px;font-size:13px;cursor:pointer}
-.days input{display:none}.days label.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
-.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;font-size:28px;border:0;background:var(--ac);color:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
-#ring{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
-#ring .box{background:var(--sf);border-radius:16px;padding:24px;text-align:center;width:100%;max-width:340px}
-.sw{position:relative;width:46px;height:26px;flex:none}.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
-.sw i{position:absolute;inset:0;background:var(--bd);border-radius:13px}.sw i:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--sf);transition:.15s}
-.sw input:checked+i{background:var(--ac)}.sw input:checked+i:after{left:23px}
-#st{font-size:12px;color:var(--mu);margin-top:6px;text-align:center}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.days label{border:1.5px solid var(--bd);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.days input{display:none}.days label.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 4px 12px -4px rgba(13,148,136,.6)}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;font-size:28px;line-height:1;border:0;background:var(--grad);color:#fff;box-shadow:0 12px 26px -8px rgba(13,148,136,.7);cursor:pointer;transition:transform .12s}
+.fab:active{transform:scale(.93)}
+#ring{position:fixed;inset:0;background:rgba(8,12,11,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+@supports (backdrop-filter:blur(1px)){#ring{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}}
+#ring .box{background:var(--sf);border:1px solid var(--bd);border-radius:24px;padding:26px 24px;text-align:center;width:100%;max-width:340px;box-shadow:0 24px 60px -12px rgba(0,0,0,.45);animation:pop .22s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.sw{position:relative;width:48px;height:28px;flex:none}.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
+.sw i{position:absolute;inset:0;background:var(--bd);border-radius:999px;transition:.18s}.sw i:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:.18s}
+.sw input:checked+i{background:var(--grad)}.sw input:checked+i:after{left:23px}
+#st{font-size:12px;color:var(--mu);margin-top:8px;text-align:center}
 </style>
 </head>
 <body>
@@ -189,6 +197,7 @@ function render(){
 function empty(v,t){v.append(el("div",{class:"card mu"},t))}
 
 function notesList(v){
+  mebWatch(v);
   if(!S.notes.length)return empty(v,"Henüz not yok. + ile ilk notunu ekle.");
   [...S.notes].sort((a,b)=>b.u-a.u).forEach(n=>{
     v.append(el("div",{class:"card",onclick:()=>{editing=n.id;render()},style:"cursor:pointer"},
@@ -213,6 +222,47 @@ function noteEditor(v){
   t.focus();
 }
 
+const MEB_URL="https://okulrandevu.meb.gov.tr/Kurum/Randevular";
+let mebWin=null,mebT=null,mebLeft=0,mebTick=null,mebLock=null;
+function mebWatch(v){
+  const msg=el("div",{class:"mu",style:"margin-top:6px"},"Otomatik yenileme kapalı.");
+  const sel=el("select",{style:"margin-top:8px"},
+    el("option",{value:"60"},"Her 1 dakikada yenile"),
+    el("option",{value:"120"},"Her 2 dakikada yenile"),
+    el("option",{value:"300"},"Her 5 dakikada yenile"),
+    el("option",{value:"900"},"Her 15 dakikada yenile"));
+  sel.value="300";
+  const upd=()=>{msg.textContent=mebT?("Açık · sonraki yenileme: "+Math.floor(mebLeft/60)+":"+pad(mebLeft%60)):"Otomatik yenileme kapalı."};
+  const stop=()=>{clearInterval(mebT);mebT=null;clearInterval(mebTick);mebTick=null;if(mebLock){try{mebLock.release()}catch(e){}mebLock=null}upd()};
+  const start=()=>{
+    if(!mebWin||mebWin.closed){msg.textContent="Önce MEB'yi Aç'a basıp giriş yap.";return false}
+    stop();
+    const s=+sel.value;mebLeft=s;
+    try{if(navigator.wakeLock&&navigator.wakeLock.request)navigator.wakeLock.request("screen").then(l=>{mebLock=l}).catch(()=>{})}catch(e){}
+    mebT=setInterval(()=>{try{if(mebWin.closed){stop();tg.textContent="Otomatik Yenile";msg.textContent="Pencere kapatılmış. MEB'yi Aç ile tekrar aç.";return}mebWin.location.href=MEB_URL;mebLeft=s;upd()}catch(e){msg.textContent="Yenileme engellendi: "+e.message}},s*1000);
+    mebTick=setInterval(()=>{mebLeft--;if(mebLeft<0)mebLeft=0;upd()},1000);
+    upd();return true;
+  };
+  const tg=el("button",{class:"btn grow sm",onclick:()=>{if(mebT){stop();tg.textContent="Otomatik Yenile"}else if(start())tg.textContent="Durdur"}},"Otomatik Yenile");
+  let mm=S.al.find(a=>a.id==="meb-sabah");
+  if(!mm){mm={id:"meb-sabah",h:"08:30",l:"MEB Randevu Sistemini Aç",on:true,days:[0,1,2,3,4]};S.al.push(mm);save()}
+  const curMeb=()=>S.al.find(a=>a.id==="meb-sabah");
+  const ht=el("input",{type:"time",value:(curMeb()||mm).h||"08:30",style:"width:112px;flex:none",onchange:()=>{const m=curMeb();if(m){m.h=ht.value||"08:30";save()}}});
+  const msw=el("input",{type:"checkbox",checked:(curMeb()||mm).on!==false,onchange:()=>{const m=curMeb();if(m){m.h=ht.value||"08:30";m.on=msw.checked;if(!m.days||!m.days.length)m.days=[0,1,2,3,4];save();upd()}}});
+  if(!window._mebBf){window._mebBf=true;addEventListener("beforeunload",e=>{if(mebT)e.preventDefault()})}
+  v.append(el("div",{class:"card"},
+    el("div",{class:"row"},
+      el("button",{class:"btn g grow sm",onclick:()=>{try{mebWin=window.open(MEB_URL,"meb_randevu");if(!mebWin)msg.textContent="Pencere engellendi: açılır pencereye izin ver.";else msg.textContent="MEB açıldı. Giriş yap, sonra Otomatik Yenile'ye bas."}catch(e){msg.textContent="Açılamadı: "+e.message}}},"MEB'yi Aç"),
+      tg),
+    sel,
+    el("div",{class:"mu",style:"margin-top:6px"},"Randevular penceresi açık kalır, seçtiğin sürede kendini yeniler. Sekmeyi sabitlemen ve ekranı uyutman yeterli."),
+    el("div",{class:"row",style:"margin-top:10px"},
+      el("div",{class:"grow mu",style:"font-weight:700"},"Sabah hatırlatıcısı · iş günleri"),
+      ht,
+      el("span",{class:"sw"},msw,el("i"))),
+    el("div",{class:"mu",style:"margin-top:4px"},"Seçtiğin saatte “MEB Randevu Sistemini Aç” alarmı verir, uygulamayı açınca 2 saat içinde yine hatırlatır."),
+    msg));
+}
 function evList(v){
   if(!S.ev.length)return empty(v,"Ajandan boş. + ile etkinlik ekle.");
   const items=[...S.ev].sort((a,b)=>(a.d+(a.h||"")).localeCompare(b.d+(b.h||"")));
@@ -303,6 +353,15 @@ function tick(){
   for(const e of S.ev){
     const k="e"+e.id+e.d+e.h;
     if(e.r&&!e.done&&e.h&&e.d===dk&&e.h===hm&&!fired.has(k)){fired.add(k);return ring(e.t)}
+  }
+  const mr=S.al.find(a=>a.id==="meb-sabah"&&a.on&&a.h);
+  if(mr){
+    const now0=new Date(),hh0=mr.h.split(":"),tt0=new Date();
+    tt0.setHours(+hh0[0],+hh0[1],0,0);
+    if(now0>=tt0&&now0-tt0<7200000){
+      let ack=null;try{ack=localStorage.getItem("mebAck")}catch(e){}
+      if(ack!==dk){try{localStorage.setItem("mebAck",dk)}catch(e){}return ring(mr.l||"MEB Randevu Sistemini Aç")}
+    }
   }
   const i=snoozes.findIndex(s=>s.at<=Date.now());
   if(i>-1){const s=snoozes.splice(i,1)[0];ring(s.l)}
